@@ -389,9 +389,8 @@ button:focus-visible,
     );
   justify-items: center;
   gap: 0;
-  height: 76%;
-  align-self: start;
-  margin-top: calc(-1 * var(--hud-padding));
+  height: 100%;
+  align-self: center;
   padding-left: clamp(132px, 8vw, 178px);
   padding-right: clamp(118px, 7vw, 160px);
   border: 1px solid rgba(35, 151, 205, 0.1);
@@ -419,7 +418,7 @@ button:focus-visible,
 .assist {
   width: 100%;
   min-width: 0;
-  height: 54%;
+  min-height: 54%;
   display: grid;
   grid-template-columns: 1fr;
   grid-template-rows: 1fr 1fr;
@@ -477,9 +476,8 @@ button:focus-visible,
 }
 
 .time-weather {
-  height: 75%;
-  align-self: start;
-  margin-top: calc(-1 * var(--hud-padding));
+  height: 100%;
+  align-self: center;
   justify-content: end;
   gap: clamp(10px, 1vw, 20px);
   padding: 0 clamp(32px, 2.2vw, 44px) 0 clamp(44px, 3vw, 68px);
@@ -525,7 +523,7 @@ button:focus-visible,
 .time-weather strong,
 .clock strong {
   display: block;
-  font-size: clamp(30px, 2.35vw, 48px);
+  font-size: clamp(20px, min(2.35vw, 3.8vh), 44px);
   line-height: 1;
   color: white;
 }
@@ -1405,7 +1403,7 @@ h3 {
 
 .dial-speed-readout {
   position: absolute;
-  left: 45.7%;
+  left: 46%;
   top: 22%;
   z-index: 3;
   transform: translateX(-50%);
@@ -1449,16 +1447,11 @@ h3 {
 
 .dial-lower {
   position: absolute;
-  left: 4%;
-  right: 4%;
-  bottom: 4.5%;
+  inset-inline: 4%;
+  bottom: calc(4.5% + clamp(36px, 5.6vh, 64px));
   display: grid;
-  grid-template-columns: minmax(110px, 1fr) minmax(220px, 1.2fr) minmax(
-      110px,
-      1fr
-    );
-  align-items: center;
-  gap: clamp(16px, 2.8vw, 48px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
   pointer-events: none;
   font-family: Rajdhani, sans-serif;
   z-index: 3;
@@ -1479,7 +1472,12 @@ h3 {
 .lower-g-meter {
   justify-self: start;
   gap: 5px;
-  transform: translate(-74%, -31%);
+}
+
+@media (min-width: 821px) {
+  .lower-g-meter {
+    transform: translateX(-12px);
+  }
 }
 
 .lower-g-grid {
@@ -1522,9 +1520,10 @@ h3 {
 }
 
 .lower-center {
+  position: relative;
+  left: -13%;
   gap: clamp(3px, 0.45vh, 7px);
   align-self: center;
-  transform: translateX(-59px) translateY(-8%);
 }
 
 .lower-gear {
@@ -1613,7 +1612,6 @@ h3 {
   display: grid;
   justify-items: center;
   gap: 5px;
-  transform: translateX(-74px) translateY(-33%);
 }
 
 .lower-drift-grid {
@@ -3887,7 +3885,7 @@ h3 {
 
   .assist-row {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.5fr);
     padding: 8px;
     gap: 6px;
   }
@@ -3966,6 +3964,7 @@ h3 {
   }
 
   .dial-lower {
+    bottom: 4.5%;
     grid-template-columns: minmax(74px, 1fr) minmax(116px, 1.15fr) minmax(
         74px,
         1fr
@@ -3973,6 +3972,10 @@ h3 {
     gap: clamp(8px, 2.4vw, 18px);
     left: 1%;
     right: 1%;
+  }
+
+  .lower-center {
+    left: -10%;
   }
 
   .lower-center,
@@ -4286,10 +4289,71 @@ h3 {
   }
 
   .dashboard {
+    --hud-columns: minmax(0, 30fr) minmax(0, 40fr) minmax(0, 30fr);
+    --main-grid-gap: clamp(8px, 0.9vw, 18px);
     width: 100vw;
     height: 100vh;
     height: 100dvh;
     max-width: 100vw;
     max-height: 100dvh;
   }
+
+  .main-grid,
+  .bottom-area {
+    grid-template-columns: var(--hud-columns);
+    gap: var(--main-grid-gap);
+  }
+
+  .left-stack,
+  .right-stack {
+    --left-panel-width-shift: 0px;
+    --right-panel-width-shift: 0px;
+    margin: 0;
+    padding-block: 0;
+    max-height: none;
+  }
+
+  .dial-wrap {
+    align-self: stretch;
+    transform: none;
+  }
+
+  .dial {
+    width: min(100%, calc((100dvh - var(--hud-top-row) - var(--hud-bottom-row) - 2 * var(--hud-gap) - 2 * var(--hud-padding)) * 1.12));
+    top: clamp(8px, 1.67vh, 19px);
+    /* The needle pivot and readouts sit at 46% of the dial artwork. */
+    transform: translateX(4%);
+  }
+
+  .dial-lower {
+    bottom: 13%;
+  }
+
+  .lower-g-grid,
+  .lower-drift-grid {
+    width: clamp(64px, min(5.2vw, 10vh), 104px);
+  }
+
+  .lower-drift {
+    inset-inline-end: clamp(14px, 1.8vw, 36px);
+  }
+
+  .lower-rpm strong {
+    font-size: clamp(18px, 1.35vw, 26px);
+  }
+
+  .bottom-area > .system-card {
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.right-stack > .music-panel .track-row {
+  width: 100%;
+  grid-template-columns: minmax(0, 32%) minmax(0, 1fr);
+}
+
+.music-panel .track-copy > :is(strong, span) {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }

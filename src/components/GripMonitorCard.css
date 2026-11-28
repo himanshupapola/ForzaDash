@@ -8,7 +8,7 @@
   height: 118%;
   align-self: end;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto;
   gap: clamp(8px, 1vh, 14px);
   padding: clamp(14px, 1.3vh, 20px) clamp(18px, 1.4vw, 26px);
   overflow: hidden;
@@ -98,7 +98,7 @@
 
 .grip-slip-list {
   display: grid;
-  gap: clamp(12px, 1.7vh, 24px);
+  gap: clamp(4px, 0.7vh, 10px);
 }
 
 .grip-slip-row {
@@ -137,7 +137,7 @@
 .grip-slip-row i {
   grid-column: 1;
   grid-row: 2;
-  height: clamp(20px, 2.45vh, 30px);
+  height: clamp(12px, 1.7vh, 20px);
   padding: clamp(5px, 0.55vh, 7px) clamp(8px, 0.65vw, 11px);
   border: 1px solid rgba(115, 151, 170, 0.14);
   border-radius: 7px;
@@ -227,7 +227,7 @@
   display: inline-flex;
   align-items: center;
   gap: clamp(12px, 1.3vw, 22px);
-  font-size: clamp(28px, 3.1vw, 54px);
+  font-size: clamp(22px, min(2.2vw, 4vh), 42px);
   font-style: italic;
   font-weight: 800;
   letter-spacing: 0.16em;

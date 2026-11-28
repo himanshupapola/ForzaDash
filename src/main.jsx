@@ -957,24 +957,15 @@ function useSmoothedNumber(target, options = {}) {
 }
 
 function formatTireTemp(value) {
-  if (value == null || value === "") return "0°C";
-  const numeric = Number(String(value).replace(/[°CF]+/gi, ""));
-  if (Number.isFinite(numeric))
-    return `${Math.round(normalizeDisplayTireTemp(numeric))}°C`;
-  return String(value);
+  return `${Math.round(parseTireTemp(value))}°C`;
 }
 
 function parseTireTemp(value) {
-  const numeric = Number(String(value).replace(/[°CF]+/gi, ""));
-  return Number.isFinite(numeric) ? numeric : 0;
-}
-
-function normalizeDisplayTireTemp(value) {
-  if (!Number.isFinite(value)) return 0;
-  if (value > 130) {
-    return Math.max(0, (value - 32) * (5 / 9));
-  }
-  return Math.max(0, value);
+  // The server and demo supply Celsius. Convert only readings explicitly marked Fahrenheit.
+  const match = String(value ?? "").trim().match(/^([+-]?\d+(?:\.\d+)?)\s*(?:°\s*)?([CF])?$/i);
+  if (!match) return 0;
+  const numeric = Number(match[1]);
+  return match[2]?.toUpperCase() === "F" ? (numeric - 32) * (5 / 9) : numeric;
 }
 
 function hasUsefulValues(values, minimum = 0) {
@@ -4076,7 +4067,7 @@ function TireSuspensionCard({
       <div className="tire-suspension-layout">
         {corners.map((corner, index) => {
           const tireTemp = parseTireTemp(tireTemps[index]);
-          const tempRatio = clamp((normalizeDisplayTireTemp(tireTemp) - 30) / 75, 0, 1);
+          const tempRatio = clamp((tireTemp - 30) / 75, 0, 1);
           const tireHue = 122 - tempRatio * 102;
           const suspension = parseSuspensionTravel(suspensionTravel[index]);
           const suspensionRatio = clamp(suspension / 3, 0, 1);

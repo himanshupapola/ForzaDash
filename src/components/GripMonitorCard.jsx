@@ -119,7 +119,6 @@ export default function GripMonitorCard({ telemetry = {} }) {
       </div>
 
       <div className={`grip-status ${statusClass}`}>
-        <span>STATUS</span>
         <strong>{status}</strong>
         <em>{statusDescription}</em>
       </div>

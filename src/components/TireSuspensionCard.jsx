@@ -19,14 +19,6 @@ function parseSuspensionTravel(value) {
   return Number.isFinite(numeric) ? numeric : 0;
 }
 
-function normalizeDisplayTireTemp(value) {
-  if (!Number.isFinite(value)) return 0;
-  if (value > 130) {
-    return Math.max(0, (value - 32) * (5 / 9));
-  }
-  return Math.max(0, value);
-}
-
 export default function TireSuspensionCard({
   className = "",
   tireTemps,
@@ -41,7 +33,7 @@ export default function TireSuspensionCard({
       <div className="tire-suspension-layout">
         {corners.map((corner, index) => {
           const tireTemp = parseTireTemp(tireTemps[index]);
-          const tempRatio = clamp((normalizeDisplayTireTemp(tireTemp) - 30) / 75, 0, 1);
+          const tempRatio = clamp((tireTemp - 30) / 75, 0, 1);
           const tireHue = 122 - tempRatio * 102;
           const suspension = parseSuspensionTravel(suspensionTravel[index]);
           const suspensionRatio = clamp(suspension / 3, 0, 1);
