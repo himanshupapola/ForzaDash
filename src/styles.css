@@ -117,14 +117,6 @@ button:focus-visible,
   border-radius: 0;
 }
 
-.navigation-only-screen .live-map-marker {
-  width: clamp(42px, 4.4vw, 72px);
-  height: clamp(42px, 4.4vw, 72px);
-  opacity: 1;
-  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.9))
-    drop-shadow(0 0 10px rgba(72, 206, 255, 0.32));
-}
-
 .navigation-only-screen .minimap-title {
   font-size: clamp(18px, 1.35vw, 28px);
 }
@@ -300,35 +292,31 @@ button:focus-visible,
 }
 
 .brand-mark {
-  height: 75%;
-  align-self: start;
-  margin-top: calc(-1 * var(--hud-padding));
+  height: 100%;
+  align-self: center;
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 0;
-  padding: 0 clamp(18px, 1.35vw, 28px);
+  gap: clamp(6px, 0.65vw, 12px);
+  padding: 0 clamp(8px, 1.25vw, 24px);
   border-right: 0;
   border-radius: 8px 0 0 8px;
-  clip-path: polygon(0 0, 88% 0, 100% 100%, 0 100%);
 }
 
 .forza-logo {
   display: block;
-  width: clamp(98px, 6.8vw, 138px);
-  max-height: 93%;
+  width: clamp(48px, 4.4vw, 84px);
+  max-height: 70%;
   object-fit: contain;
   object-position: left center;
   filter: drop-shadow(0 0 9px rgba(255, 255, 255, 0.18));
-  margin-right: clamp(-16px, -0.8vw, -9px);
 }
 
 .brand-lines {
   display: grid;
   align-content: center;
-  gap: 0px;
-  margin-left: -20px;
-  margin-top: 2px;
+  gap: 2px;
+  white-space: nowrap;
   font-family: Rajdhani, sans-serif;
   font-weight: 700;
   letter-spacing: 0.16em;
@@ -338,12 +326,14 @@ button:focus-visible,
 
 .brand-lines strong {
   font-size: clamp(17px, 1.22vw, 25px);
-  line-height: 0.88;
+  line-height: 1;
+  font-style: italic;
+  letter-spacing: 0.03em;
 }
 
 .brand-lines span {
   font-size: clamp(27px, 1.9vw, 40px);
-  line-height: 0.84;
+  line-height: 1;
   font-style: italic;
   letter-spacing: 0.03em;
   color: #f8eef2;
@@ -358,20 +348,6 @@ button:focus-visible,
   margin-left: 2px;
   transform: translateY(0.08em);
   text-shadow: 0 0 10px rgba(255, 23, 112, 0.45);
-}
-
-.brand-mark {
-  gap: clamp(3px, 0.28vw, 6px);
-}
-
-.forza-logo {
-  margin-right: clamp(-22px, -1.15vw, -13px);
-}
-
-.brand-lines strong {
-  font-style: italic;
-  letter-spacing: 0.03em;
-  transform: translateX(4px);
 }
 
 .assist-row,
@@ -1297,6 +1273,122 @@ h3 {
     radial-gradient(ellipse at 49% 52%, #000 0 52%, rgba(0, 0, 0, 0.7) 63%, transparent 76%);
   pointer-events: none;
   user-select: none;
+}
+
+.dial-brake-lights {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--brake-glow, 0);
+  transition: opacity 90ms ease-out;
+}
+
+.dial-brake-lights::before,
+.dial-brake-lights::after {
+  content: "";
+  position: absolute;
+  top: 58%;
+  left: 37%;
+  width: 5%;
+  height: 0.8%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #ff5a43;
+  box-shadow: 0 0 8px 3px #ff2318, 0 0 22px 7px #ff151877;
+}
+
+.dial-brake-lights::after {
+  left: 55%;
+}
+
+.dial-road-motion {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 250ms ease;
+}
+
+.dial-road-motion[data-moving="true"] {
+  opacity: 1;
+}
+
+.dial-road-motion::before,
+.dial-road-motion::after {
+  content: "";
+  position: absolute;
+  top: 63%;
+  width: 24%;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, transparent 0 12%, #ff4540 16% 24%, transparent 28% 36%);
+  filter: drop-shadow(0 0 4px #ff312c);
+  animation: dial-road-glow 1.4s ease-in-out infinite paused;
+}
+
+.dial-road-motion::before {
+  left: 11%;
+  transform: rotate(-29deg);
+}
+
+.dial-road-motion::after {
+  left: 57%;
+  transform: rotate(29deg);
+  animation-delay: -700ms;
+}
+
+.dial-road-motion[data-moving="true"]::before,
+.dial-road-motion[data-moving="true"]::after,
+.dial-road-motion[data-moving="true"] .dial-road-streaks::before,
+.dial-road-motion[data-moving="true"] .dial-road-streaks::after {
+  animation-play-state: running;
+}
+
+@keyframes dial-road-glow {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 0.8; }
+}
+
+.dial-road-streaks,
+.dial-road-streaks::before,
+.dial-road-streaks::after {
+  position: absolute;
+  inset: 0;
+}
+
+.dial-road-streaks::before,
+.dial-road-streaks::after {
+  content: "";
+  background: linear-gradient(90deg, transparent, #89c9ff, transparent) center / 100% 2px no-repeat;
+  animation: dial-road-streak 1.15s linear infinite paused;
+}
+
+.dial-road-streaks::before {
+  --road-direction: -1;
+  --road-angle: -27deg;
+}
+
+.dial-road-streaks::after {
+  --road-direction: 1;
+  --road-angle: 27deg;
+  animation-delay: -575ms;
+}
+
+@keyframes dial-road-streak {
+  0% {
+    opacity: 0;
+    transform: translateX(calc(-4% + var(--road-direction) * 16%)) translateY(12%) rotate(var(--road-angle)) scale(0.045);
+  }
+  45% { opacity: 0.55; }
+  100% {
+    opacity: 0;
+    transform: translateX(calc(-4% + var(--road-direction) * 38%)) translateY(31%) rotate(var(--road-angle)) scale(0.14, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dial-road-motion {
+    display: none;
+  }
 }
 
 .speed-arc-glow {
@@ -3390,9 +3482,10 @@ h3 {
 
 .power-graph-title {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 4px 14px;
   min-width: 0;
   font-family: Rajdhani, sans-serif;
 }
@@ -4302,6 +4395,10 @@ h3 {
   .bottom-area {
     grid-template-columns: var(--hud-columns);
     gap: var(--main-grid-gap);
+  }
+
+  .main-grid {
+    margin-top: clamp(4px, 0.55vh, 7px);
   }
 
   .left-stack,

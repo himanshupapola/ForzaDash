@@ -2116,7 +2116,9 @@ function App() {
   ) {
     lastLiveTelemetryRef.current = smoothTelemetry;
   }
-  const mapTelemetry = lastLiveTelemetryRef.current || smoothTelemetry;
+  const mapTelemetry = settings.demoDriveMode && !online
+    ? smoothTelemetry
+    : lastLiveTelemetryRef.current || smoothTelemetry;
   const navigationOnlyTheme = settings.dashboardTheme === "top-only";
 
   function changeNavigationOnlyZoom(delta) {
@@ -2210,6 +2212,7 @@ function App() {
               gear={gear}
               speedUnit={settings.speedUnit}
               rpmRatio={rpmRatio}
+              showRoadMotion={Boolean(settings.demoDriveMode || (online && telemetry.speedKmh > 0))}
             />
             <aside className="right-stack">
               <MusicPanel
@@ -2468,6 +2471,7 @@ const CenterDial = React.memo(function CenterDial({
   speed,
   gear,
   speedUnit,
+  showRoadMotion,
 }) {
   const reverseGear = gear === "R";
   const fallbackGearMaxSpeeds = {
@@ -2611,6 +2615,14 @@ const CenterDial = React.memo(function CenterDial({
     <section className="dial-wrap">
       <div className="dial">
         <img className="speedometer-bg" src={speedometerBg} alt="" />
+        <div
+          className="dial-brake-lights"
+          style={{ "--brake-glow": clamp((Number(telemetry.brake) || 0) / 255, 0, 1) }}
+          aria-hidden="true"
+        />
+        <div className="dial-road-motion" data-moving={showRoadMotion} aria-hidden="true">
+          <div className="dial-road-streaks" />
+        </div>
         <svg
           className="speed-arc-glow"
           viewBox="0 0 100 100"

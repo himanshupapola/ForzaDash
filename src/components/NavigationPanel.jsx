@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { MapPin, Timer } from "lucide-react";
+import { Layers, MapPin, Timer } from "lucide-react";
 import optimizedMap from "../assets/map-nav.jpg";
 import "./NavigationPanel.css";
 
@@ -9,18 +9,31 @@ const FH6_MAP_OFFSET_X = -172.55;
 const FH6_MAP_FACTOR_Y = 3.512;
 const FH6_MAP_OFFSET_Y = 12.86;
 const GPS_MAP_ZOOM = 1.82;
-const GPS_MAP_CENTER_OFFSET_X = 0;
-const GPS_MAP_CENTER_OFFSET_Y = 0;
+const MAP_SCALE_METERS = 100;
 const MAP_STATE_KEY = "forzadash_last_map_state";
-const MAP_POSITION_SMOOTHING = 0.24;
+const MAP_POSITION_SMOOTHING = 0.42;
 const MAP_ROTATION_SMOOTHING = 0.18;
+const MAP_TELEPORT_THRESHOLD = 160;
 const COMPASS_DIRECTIONS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 
-const GPS_MAP_STYLE = {
-  background: "#02080c",
-  road: "#edf7fb",
-  roadGlow: "#25c8ff",
-};
+// Highway centerline traced on the 2048px map, then scaled to map coordinates.
+const DEMO_HIGHWAY = [
+  [438, 1210], [438, 1128], [443, 1112], [456, 1101], [481, 1092],
+  [515, 1085], [540, 1075], [565, 1055], [590, 1035], [608, 1024],
+  [647, 1019], [681, 1010], [717, 996], [755, 982], [774, 974],
+  [780, 964], [783, 938], [789, 923], [806, 911], [824, 903],
+  [835, 902], [852, 907], [873, 916], [894, 921], [915, 918],
+  [934, 909], [943, 901], [953, 874], [960, 843], [963, 802], [963, 754],
+].map(([x, y]) => ({ x: x * 3, y: y * 3 }));
+
+let highwayLength = 0;
+const DEMO_HIGHWAY_SEGMENTS = DEMO_HIGHWAY.slice(1).map((end, index) => {
+  const start = DEMO_HIGHWAY[index];
+  const length = Math.hypot(end.x - start.x, end.y - start.y);
+  const offset = highwayLength;
+  highwayLength += length;
+  return { start, end, offset, length };
+});
 
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
@@ -124,13 +137,16 @@ export default React.memo(function NavigationPanel({
   mapQuality = "full",
 }) {
   const [fullQualityMap, setFullQualityMap] = useState(null);
+  const [northUp, setNorthUp] = useState(false);
+  const [tilted, setTilted] = useState(false);
+  const [initialMapState] = useState(readStoredMapState);
   const driveStatsRef = useRef({
     lastAt: Date.now(),
     minutes: 0,
     distanceKm: 0,
   });
   const lastMapStateRef = useRef(
-    readStoredMapState() || {
+    initialMapState || {
       point: null,
       yaw: 0,
       speed: 0,
@@ -138,11 +154,30 @@ export default React.memo(function NavigationPanel({
     },
   );
   const displayMapStateRef = useRef(null);
+  const demoCruiseRef = useRef({ distance: 0, lastAt: null });
+  const lastSavedAtRef = useRef(0);
   const sourceKeyRef = useRef(telemetrySourceKey(telemetry));
 
-  const point = worldToMapPoint(telemetry);
-  const liveYaw = Number(telemetry.yaw);
   const liveSpeed = Math.round(Number(telemetry.speedKmh) || 0);
+  const now = Date.now();
+  const demo = telemetry.status === "DEMO" || telemetry.status === "MUSIC";
+  const cruise = demoCruiseRef.current;
+  let point = worldToMapPoint(telemetry);
+  let liveYaw = Number(telemetry.yaw);
+  if (demo) {
+    const elapsed = clamp((now - (cruise.lastAt ?? now)) / 1000, 0, 0.25);
+    cruise.distance = (cruise.distance + (liveSpeed / 3.6) * elapsed / FH6_MAP_FACTOR_Y) % (2 * highwayLength);
+    cruise.lastAt = now;
+    const returning = cruise.distance > highwayLength;
+    const distance = returning ? 2 * highwayLength - cruise.distance : cruise.distance;
+    const segment = DEMO_HIGHWAY_SEGMENTS.find(({ offset, length }) => distance <= offset + length);
+    const { start, end, offset, length } = segment;
+    const progress = (distance - offset) / length;
+    point = { x: lerp(start.x, end.x, progress), y: lerp(start.y, end.y, progress) };
+    liveYaw = Math.atan2(end.x - start.x, start.y - end.y) + (returning ? Math.PI : 0);
+  } else {
+    cruise.lastAt = null;
+  }
   const liveHasPosition = Boolean(point);
   const currentSourceKey = telemetrySourceKey(telemetry);
 
@@ -167,8 +202,9 @@ export default React.memo(function NavigationPanel({
       hasPosition: true,
     };
 
-    if (telemetry.status !== "DEMO") {
+    if (online && !demo && now - lastSavedAtRef.current >= 1000) {
       storeMapState(lastMapStateRef.current);
+      lastSavedAtRef.current = now;
     }
   }
 
@@ -186,39 +222,35 @@ export default React.memo(function NavigationPanel({
     ? clamp(mapPoint.y, 0, FH6_MAP_IMAGE_SIZE)
     : FH6_MAP_IMAGE_SIZE / 2;
 
-  if (!displayMapStateRef.current) {
+  const previous = displayMapStateRef.current;
+  const zoom = online || demo ? lerp(2.15, 1.27, clamp((speed - 25) / 135, 0, 1)) : GPS_MAP_ZOOM;
+  const snapCamera = !previous || Math.hypot(previous.x - mapX, previous.y - mapY) > MAP_TELEPORT_THRESHOLD;
+  if (snapCamera) {
     displayMapStateRef.current = {
       x: mapX,
       y: mapY,
       yaw,
+      zoom,
     };
   } else {
     displayMapStateRef.current = {
       x: lerp(displayMapStateRef.current.x, mapX, MAP_POSITION_SMOOTHING),
       y: lerp(displayMapStateRef.current.y, mapY, MAP_POSITION_SMOOTHING),
       yaw: lerpAngle(displayMapStateRef.current.yaw, yaw, MAP_ROTATION_SMOOTHING),
+      zoom: lerp(previous.zoom, zoom, 0.09),
     };
   }
 
   const displayMapX = clamp(displayMapStateRef.current.x, 0, FH6_MAP_IMAGE_SIZE);
   const displayMapY = clamp(displayMapStateRef.current.y, 0, FH6_MAP_IMAGE_SIZE);
   const displayYaw = displayMapStateRef.current.yaw;
+  const displayZoom = displayMapStateRef.current.zoom;
 
-  const centeredMapX = clamp(
-    displayMapX + GPS_MAP_CENTER_OFFSET_X,
-    0,
-    FH6_MAP_IMAGE_SIZE,
-  );
+  const mapRotation = northUp ? 0 : -displayYaw;
+  const markerRotation = northUp ? displayYaw : 0;
+  const markerCos = Math.cos(markerRotation);
+  const markerSin = Math.sin(markerRotation);
 
-  const centeredMapY = clamp(
-    displayMapY + GPS_MAP_CENTER_OFFSET_Y,
-    0,
-    FH6_MAP_IMAGE_SIZE,
-  );
-
-  const mapRotation = Number.isFinite(displayYaw) ? -displayYaw : 0;
-
-  const now = Date.now();
   const elapsedSeconds = clamp(
     (now - driveStatsRef.current.lastAt) / 1000,
     0,
@@ -227,7 +259,7 @@ export default React.memo(function NavigationPanel({
 
   driveStatsRef.current.lastAt = now;
 
-  if (online && hasPosition && speed > 1) {
+  if ((online || demo) && hasPosition && speed > 1) {
     driveStatsRef.current.minutes += elapsedSeconds / 60;
     driveStatsRef.current.distanceKm += (speed / 3600) * elapsedSeconds;
   }
@@ -259,48 +291,70 @@ export default React.memo(function NavigationPanel({
     <section className="glass-panel live-map-panel">
       <div
         className="live-map"
+        data-tilted={tilted}
+        data-snap={snapCamera}
         style={{
-          "--gps-bg": GPS_MAP_STYLE.background,
-          "--gps-road": GPS_MAP_STYLE.road,
-          "--gps-road-glow": GPS_MAP_STYLE.roadGlow,
+          "--map-camera-zoom": `var(--gps-map-zoom, ${displayZoom})`,
+          "--map-scale-width": `${MAP_SCALE_METERS / Math.abs(FH6_MAP_FACTOR_X)}px`,
         }}
       >
-        <div className="minimap-title">
-          <strong>NAVIGATION</strong>
+        <div className="minimap-title road-map-header">
+          <button
+            type="button"
+            aria-label="North up"
+            aria-pressed={northUp}
+            title={northUp ? "North up" : "Heading up"}
+            onClick={() => setNorthUp((current) => !current)}
+          >
+            <svg className="map-compass" viewBox="0 0 24 24" aria-hidden="true">
+              <g style={{ transform: `rotate(${mapRotation}rad)` }}>
+                <path d="M12 2 16 12H8Z" fill="#ff6972" />
+                <path d="M12 22 8 12h8Z" fill="#bccbd6" />
+              </g>
+            </svg>
+          </button>
+          <button
+            type="button"
+            aria-label="Tilt map"
+            aria-pressed={tilted}
+            title={tilted ? "Tilted view" : "Top-down view"}
+            onClick={() => setTilted((current) => !current)}
+          >
+            <Layers size={16} aria-hidden="true" />
+          </button>
         </div>
 
-        <div
-          className="live-map-world"
-          style={{
-            transform: `rotate(${mapRotation}rad) scale(var(--gps-map-zoom, ${GPS_MAP_ZOOM}))`,
-            "--map-x": `${centeredMapX}px`,
-            "--map-y": `${centeredMapY}px`,
-          }}
-        >
-          <img
-            src={mapImage}
-            alt=""
+        <div className="live-map-camera">
+          <div
+            className="live-map-world"
             style={{
-              transform: `translate(-${centeredMapX}px, -${centeredMapY}px)`,
+              transform: `rotate(${mapRotation}rad) scale(var(--map-camera-zoom)) translate(${-displayMapX}px, ${-displayMapY}px)`,
             }}
-          />
+          >
+            <img src={mapImage} alt="" />
+          </div>
         </div>
 
         <div
-          className={`live-map-marker ${online && hasPosition ? "active" : ""}`}
-          style={{ transform: "translate(-50%, -56%)" }}
+          className="live-map-marker"
+          hidden={!hasPosition}
           aria-hidden="true"
         >
-          <svg viewBox="0 0 24 24">
-            <path d="M11.7 1.6 21.9 22.1 12.1 17.4 3 22.3 11.7 1.6Z" />
+          <svg
+            viewBox="0 0 44 44"
+            style={{ transform: `matrix(${markerCos}, ${markerSin}, ${-markerSin}, ${markerCos}, 0, 0)` }}
+          >
+            <path d="M20.4 4.9a1.8 1.8 0 0 1 3.2 0l13.8 31a1.8 1.8 0 0 1-2.3 2.4l-12-5.1a2.8 2.8 0 0 0-2.2 0l-12 5.1a1.8 1.8 0 0 1-2.3-2.4Z" />
           </svg>
         </div>
 
         <div className="live-map-vignette" />
-        <div className="live-map-dots" />
-
+        <div className="map-scale" aria-label={`Map scale, ${MAP_SCALE_METERS} meters`}>
+          <span>{MAP_SCALE_METERS} m</span>
+          <i aria-hidden="true" />
+        </div>
         <div className="navigation-stats">
-          <span className="navigation-muted">
+          <span className="navigation-muted" title="Elapsed driving time">
             <Timer size={16} /> {driveMinutes} min
           </span>
 
@@ -308,7 +362,7 @@ export default React.memo(function NavigationPanel({
             {heading.label}
           </span>
 
-          <span className="navigation-muted">
+          <span className="navigation-muted" title="Distance driven">
             <MapPin size={15} /> {drivenKm} km
           </span>
         </div>
