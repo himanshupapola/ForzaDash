@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Layers, MapPin, Timer } from "lucide-react";
-import optimizedMap from "../assets/map-nav.jpg";
+import optimizedMap from "../assets/map-roads-nav.jpg";
 import "./NavigationPanel.css";
 
 const FH6_MAP_IMAGE_SIZE = 6144;
@@ -274,7 +274,7 @@ export default React.memo(function NavigationPanel({
     let cancelled = false;
     if (mapQuality !== "full" || fullQualityMap) return undefined;
 
-    import("../assets/map-full.jpg")
+    import("../assets/map-roads.jpg")
       .then((module) => {
         if (!cancelled) setFullQualityMap(module.default);
       })
@@ -324,34 +324,39 @@ export default React.memo(function NavigationPanel({
           </button>
         </div>
 
-        <div className="live-map-camera">
-          <div
-            className="live-map-world"
-            style={{
-              transform: `rotate(${mapRotation}rad) scale(var(--map-camera-zoom)) translate(${-displayMapX}px, ${-displayMapY}px)`,
-            }}
-          >
-            <img src={mapImage} alt="" />
+        <div className="forza-minimap-disc">
+          <div className="live-map-camera">
+            <div
+              className="live-map-world"
+              style={{
+                transform: `rotate(${mapRotation}rad) scale(var(--map-camera-zoom)) translate(${-displayMapX}px, ${-displayMapY}px)`,
+              }}
+            >
+              <img src={mapImage} alt="" />
+            </div>
           </div>
-        </div>
 
-        <div
-          className="live-map-marker"
-          hidden={!hasPosition}
-          aria-hidden="true"
-        >
-          <svg
-            viewBox="0 0 44 44"
-            style={{ transform: `matrix(${markerCos}, ${markerSin}, ${-markerSin}, ${markerCos}, 0, 0)` }}
+          <div
+            className="live-map-marker"
+            hidden={!hasPosition}
+            aria-hidden="true"
           >
-            <path d="M20.4 4.9a1.8 1.8 0 0 1 3.2 0l13.8 31a1.8 1.8 0 0 1-2.3 2.4l-12-5.1a2.8 2.8 0 0 0-2.2 0l-12 5.1a1.8 1.8 0 0 1-2.3-2.4Z" />
-          </svg>
-        </div>
+            <svg
+              viewBox="0 0 44 44"
+              style={{ transform: `matrix(${markerCos}, ${markerSin}, ${-markerSin}, ${markerCos}, 0, 0)` }}
+            >
+              <path d="M22 3.5 38.7 37 22 29.8 5.3 37Z" />
+            </svg>
+          </div>
 
-        <div className="live-map-vignette" />
-        <div className="map-scale" aria-label={`Map scale, ${MAP_SCALE_METERS} meters`}>
-          <span>{MAP_SCALE_METERS} m</span>
-          <i aria-hidden="true" />
+          <div className="live-map-vignette" />
+          <div className="forza-north" aria-label={`Heading ${heading.degreesLabel}`}>
+            N
+          </div>
+          <div className="map-scale" aria-label={`Map scale, ${MAP_SCALE_METERS} meters`}>
+            <span>{MAP_SCALE_METERS} m</span>
+            <i aria-hidden="true" />
+          </div>
         </div>
         <div className="navigation-stats">
           <span className="navigation-muted" title="Elapsed driving time">
