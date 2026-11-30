@@ -3557,12 +3557,14 @@ const MusicPanel = React.memo(function MusicPanel({
 });
 
 function SettingsModal({ onClose, telemetryOnline = false }) {
+  const donationAddress = "0x5024372e2F0359023180f8FEF74f5d5b195c707c";
   const settings = useSettings();
   const [draft, setDraft] = useState(settings);
   const [saved, setSaved] = useState(false);
   const [settingsError, setSettingsError] = useState("");
   const [networkInfo, setNetworkInfo] = useState(null);
   const [urlCopied, setUrlCopied] = useState(false);
+  const [donationCopied, setDonationCopied] = useState(false);
   const spotifyConfigured = Boolean(draft.spotifyClientId?.trim());
   const spotifyLoggedIn = hasSpotifyLogin();
   const dashboardUrl = networkInfo?.lanUrl || networkInfo?.localUrl || "";
@@ -3599,6 +3601,16 @@ function SettingsModal({ onClose, telemetryOnline = false }) {
       window.setTimeout(() => setUrlCopied(false), 1600);
     } catch {
       setSettingsError("Could not copy the dashboard URL.");
+    }
+  }
+
+  async function copyDonationAddress() {
+    try {
+      await navigator.clipboard.writeText(donationAddress);
+      setDonationCopied(true);
+      window.setTimeout(() => setDonationCopied(false), 1600);
+    } catch {
+      setSettingsError("Could not copy the donation address.");
     }
   }
 
@@ -3949,6 +3961,13 @@ function SettingsModal({ onClose, telemetryOnline = false }) {
           {!networkInfo?.lanUrl && draft.lanAccessEnabled !== false && dashboardUrl && (
             <em>Local only: no LAN IP detected</em>
           )}
+        </div>
+        <div className="settings-note settings-url-row">
+          <span>Donate USDT (BEP-20)</span>
+          <code>{donationAddress}</code>
+          <button type="button" onClick={copyDonationAddress}>
+            {donationCopied ? "Copied" : "Copy"}
+          </button>
         </div>
         <p className="settings-note">
           {saved
